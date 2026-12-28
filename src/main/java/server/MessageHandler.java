@@ -4,6 +4,7 @@ import common.Message;
 import common.MessageType;
 
 public class MessageHandler {
+
     private final GameManager gameManager;
 
     public MessageHandler(GameManager gameManager) {
@@ -30,8 +31,7 @@ public class MessageHandler {
 
             String name = data[0];
 
-            if (name.isBlank() ||
-                    !name.matches("[\\p{L}\\p{N} _-]{1,20}")) {
+            if (name.isBlank() || !name.matches("[\\p{L}\\p{N} _-]{1,20}")) {
                 sendError(player, "BAD_NAME");
                 return;
             }
@@ -40,12 +40,7 @@ public class MessageHandler {
             return;
         }
 
-        if (!gameManager.isJoined(player)) {
-            sendError(player, "NOT_JOINED");
-            return;
-        }
-
-        sendError(player, "WRONG_PHASE");
+        gameManager.handleAction(player, message);
     }
 
     public void disconnect(ClientHandler player) {
