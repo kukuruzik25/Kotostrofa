@@ -3,6 +3,8 @@ package server;
 import common.GameState;
 import common.Message;
 import common.MessageType;
+import common.GameConfig;
+import common.Order;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,17 +12,16 @@ import java.util.List;
 public class GameManager {
     private final List<ClientHandler> players = new ArrayList<>();
     private GameState gameState = new GameState();
+    private List<Order> orders = List.of();
 
     public synchronized void join(ClientHandler player) {
         if (players.contains(player)) {
-            player.sendMessage(
-                    new Message(MessageType.ERROR, "WRONG_PHASE"));
+            player.sendMessage(new Message(MessageType.ERROR, "WRONG_PHASE"));
             return;
         }
 
         if (players.size() >= 2) {
-            player.sendMessage(
-                    new Message(MessageType.ERROR, "ROOM_FULL"));
+            player.sendMessage(new Message(MessageType.ERROR, "ROOM_FULL"));
             player.close();
             return;
         }
@@ -37,13 +38,14 @@ public class GameManager {
     private void startGame() {
         gameState.startGame();
 
-        players.get(0).sendMessage(
-                new Message(MessageType.ROLE, "1", "GENETIC"));
+        orders = GameConfig.selectOrders();
 
-        players.get(1).sendMessage(
-                new Message(MessageType.ROLE, "2", "ENGINEER"));
+        players.get(0).sendMessage(new Message(MessageType.ROLE, "1", "GENETIC"));
 
-        broadcast(new Message(MessageType.ORDER, "1", "O1"));
+        players.get(1).sendMessage(new Message(MessageType.ROLE, "2", "ENGINEER"));
+
+        broadcast(new Message(MessageType.ORDER, "1", orders.get(0).getId()));
+
         sendState();
     }
 
@@ -57,10 +59,7 @@ public class GameManager {
         }
 
         for (ClientHandler other : players) {
-            other.sendMessage(new Message(
-                    MessageType.GAME_OVER,
-                    "ABORTED", "0", "DISCONNECTED"
-            ));
+            other.sendMessage(new Message(MessageType.GAME_OVER, "ABORTED", "0", "DISCONNECTED"));
 
             other.close();
         }
