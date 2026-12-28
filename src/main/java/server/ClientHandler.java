@@ -11,8 +11,7 @@ public class ClientHandler extends Thread {
     private final MessageHandler messageHandler;
     private PrintWriter writer;
 
-    public ClientHandler(Socket socket,
-                         MessageHandler messageHandler) {
+    public ClientHandler(Socket socket, MessageHandler messageHandler) {
         this.socket = socket;
         this.messageHandler = messageHandler;
     }
@@ -21,11 +20,9 @@ public class ClientHandler extends Thread {
     public void run() {
         try (
                 Socket clientSocket = socket;
-                BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(clientSocket.getInputStream(),
+                BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream(),
                                 StandardCharsets.UTF_8));
-                PrintWriter writer = new PrintWriter(
-                        clientSocket.getOutputStream(), true,
+                PrintWriter writer = new PrintWriter(clientSocket.getOutputStream(), true,
                         StandardCharsets.UTF_8)
         ) {
             this.writer = writer;
