@@ -1,19 +1,20 @@
 package server;
 
+import common.Message;
+
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ClientHandler extends Thread {
-    private static final CopyOnWriteArrayList<ClientHandler> clients =
-            new CopyOnWriteArrayList<>();
-
     private final Socket socket;
+    private final MessageHandler messageHandler;
     private PrintWriter writer;
 
-    public ClientHandler(Socket socket) {
+    public ClientHandler(Socket socket,
+                         MessageHandler messageHandler) {
         this.socket = socket;
+        this.messageHandler = messageHandler;
     }
 
     @Override
@@ -28,7 +29,6 @@ public class ClientHandler extends Thread {
                         StandardCharsets.UTF_8)
         ) {
             this.writer = writer;
-            clients.add(this);
 
             System.out.println("Client connected");
 
@@ -36,21 +36,31 @@ public class ClientHandler extends Thread {
 
             while ((message = reader.readLine()) != null) {
                 System.out.println("Received: " + message);
-                broadcastMessage(message);
+                messageHandler.handle(this, message);
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            if (!socket.isClosed()) {
+                e.printStackTrace();
+            }
         } finally {
-            clients.remove(this);
+            messageHandler.disconnect(this);
             System.out.println("Client disconnected");
         }
     }
 
-    private void broadcastMessage(String message) {
-        for (ClientHandler client : clients) {
-            if (client != this) {
-                client.writer.println(message);
-            }
+    public void sendMessage(Message message) {
+        writer.println(message.toString());
+
+        if (writer.checkError()) {
+            close();
+        }
+    }
+
+    public void close() {
+        try {
+            socket.close();
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 }
