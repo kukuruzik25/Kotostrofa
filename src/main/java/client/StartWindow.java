@@ -30,6 +30,8 @@ public class StartWindow extends Application {
     private VBox root;
     private VBox form;
     private String role;
+    private boolean firstPlayer;
+    private ResultPanel resultPanel;
     private VBox actions;
     private GeneticWindow geneticWindow;
     private NetworkClient activeClient;
@@ -160,16 +162,21 @@ public class StartWindow extends Application {
                 disconnect("Сервер отклонил подключение. Проверь имя.");
             }
         } else if (message.getType() == MessageType.RESULT && data.length >= 4) {
-            if (egg != null) egg.update(0);
-            if (engineerWindow != null) {
-                engineerWindow.setDisable(true);
+            Creature creature = GameConfig.getCreatureById(data[2]);
+            if (creature == null || panel == null) {
+                disconnect("Не удалось получить результат заказа.");
+                return;
             }
-            if (conditions != null) {
-                conditions.setText(data[1].equals("SUCCESS") ? "Заказ выполнен!" : "Заказ не выполнен.");
-            }
+            if (egg != null) egg.stop();
+            resultPanel = new ResultPanel(client, data[0], creature, data[3]);
+            panel.getChildren().remove(anomalyPanel);
+            actions.getChildren().setAll(resultPanel);
         } else if (message.getType() == MessageType.GAME_OVER) {
             if (data.length >= 3 && data[2].equals("CHAOS_LIMIT")) {
                 disconnect("Хаос достиг 100%. Партия проиграна.");
+            } else if (data.length >= 3 && data[2].equals("ORDERS_DONE")) {
+                String outcome = data[0].equals("WIN") ? "Победа!" : "Поражение.";
+                disconnect(outcome + " Выполнено заказов — " + data[1] + " из " + GameConfig.TOTAL_ORDERS);
             } else {
                 disconnect("Второй игрок отключился.");
             }
@@ -178,6 +185,7 @@ public class StartWindow extends Application {
                 disconnect("Не удалось определить роль.");
                 return;
             }
+            firstPlayer = data[0].equals("1");
             role = data[1];
         } else if (message.getType() == MessageType.ORDER) {
             if (role == null || data.length != 2) {
@@ -196,6 +204,12 @@ public class StartWindow extends Application {
                     panel.updateChaos(Integer.parseInt(data[3]));
                 } catch (NumberFormatException e) {
                     disconnect("Не удалось прочитать уровень хаоса.");
+                    return;
+                }
+                if (resultPanel != null) {
+                    boolean ready1 = data[12].equals("1");
+                    boolean ready2 = data[13].equals("1");
+                    resultPanel.update(data[2], firstPlayer ? ready1 : ready2, firstPlayer ? ready2 : ready1);
                     return;
                 }
                 anomalyPanel.update(data[10], data[11], data[16]);
@@ -223,6 +237,7 @@ public class StartWindow extends Application {
     }
 
     private void showOrder(NetworkClient client, String round, Order order) {
+        resultPanel = null;
         if (egg != null) egg.stop();
         egg = null;
         activeClient = client;
@@ -295,6 +310,7 @@ public class StartWindow extends Application {
     }
 
     private void disconnect(String reason) {
+        resultPanel = null;
         panel = null;
         anomalyPanel = null;
         engineerWindow = null;
