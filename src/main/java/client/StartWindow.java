@@ -1,6 +1,8 @@
 package client;
 
+import common.Creature;
 import common.GameConfig;
+import common.GameText;
 import common.Message;
 import common.MessageType;
 import common.Order;
@@ -28,6 +30,8 @@ public class StartWindow extends Application {
     private VBox root;
     private VBox form;
     private String role;
+    private VBox actions;
+    private GeneticWindow geneticWindow;
 
     @Override
     public void start(Stage stage) {
@@ -70,13 +74,13 @@ public class StartWindow extends Application {
 
         root = new VBox(form);
         root.setAlignment(Pos.CENTER);
-        root.setPadding(new Insets(24));
+        root.setPadding(new Insets(12));
         root.setStyle("-fx-background-color: #211a33;");
 
         stage.setTitle("Котастрофа — НИИ имени Мяу");
-        stage.setScene(new Scene(root, 640, 560));
-        stage.setMinWidth(400);
-        stage.setMinHeight(620);
+        stage.setScene(new Scene(root, 680, 560));
+        stage.setMinWidth(590);
+        stage.setMinHeight(580);
         stage.show();
     }
 
@@ -105,7 +109,7 @@ public class StartWindow extends Application {
                 client.sendMessage("JOIN:" + name);
 
                 client.listenForMessages(line ->
-                        runIfCurrent(connection, () -> processMessage(line)));
+                        runIfCurrent(connection, () -> processMessage(line, client)));
                 runIfCurrent(connection, () -> disconnect("Соединение с сервером закрыто."));
             } catch (IOException e) {
                 String reason = connection.isConnected()
@@ -126,7 +130,7 @@ public class StartWindow extends Application {
         });
     }
 
-    private void processMessage(String line) {
+    private void processMessage(String line, NetworkClient client) {
         Message message;
         try {
             message = Message.parse(line);
@@ -137,8 +141,12 @@ public class StartWindow extends Application {
 
         String[] data = message.getData();
         if (message.getType() == MessageType.ERROR) {
-            if (data.length > 0 && data[0].equals("ROOM_FULL")) {
+            if (geneticWindow != null && data.length > 0 && data[0].equals("BAD_DNA")) {
+                geneticWindow.showError();
+            } else if (data.length > 0 && data[0].equals("ROOM_FULL")) {
                 disconnect("В игре уже два игрока.");
+            } else if (role != null) {
+                disconnect("Сервер отклонил действие. Подключись заново.");
             } else {
                 disconnect("Сервер отклонил подключение. Проверь имя.");
             }
@@ -160,15 +168,64 @@ public class StartWindow extends Application {
                 disconnect("Неизвестный заказ. Проверь версию игры.");
                 return;
             }
-            root.getChildren().setAll(new OrderPanel(role, data[0], order));
+            showOrder(client, data[0], order);
         } else if (message.getType() == MessageType.STATE_UPDATE && data.length > 0) {
             if (data[0].equals("WAITING")) {
                 status.setText("Ждём второго игрока…");
+            } else if (data[0].equals("PREPARATION") && data.length >= 18 && !data[7].equals("-")) {
+                showCreature(data);
             }
         }
     }
 
+    private void showOrder(NetworkClient client, String round, Order order) {
+        OrderPanel panel = new OrderPanel(role, round, order);
+        actions = new VBox(10);
+        geneticWindow = null;
+        if (role.equals("GENETIC")) {
+            geneticWindow = new GeneticWindow(client, round);
+            actions.getChildren().add(geneticWindow);
+        } else {
+            Label waiting = new Label("Ждём, пока генетик выберет ДНК…");
+            waiting.setStyle("-fx-text-fill: #86ead5;");
+            waiting.setWrapText(true);
+            actions.getChildren().add(waiting);
+        }
+        panel.getChildren().add(actions);
+        root.getChildren().setAll(panel);
+    }
+
+    private void showCreature(String[] data) {
+        // Порядок полей задаёт GameState.toMessage() на сервере.
+        String first = GameConfig.DNA_NAMES.get(data[5]);
+        String second = GameConfig.DNA_NAMES.get(data[6]);
+        Creature creature = GameConfig.getCreatureById(data[7]);
+        if (actions == null || first == null || second == null || creature == null) {
+            disconnect("Не удалось получить результат смешивания.");
+            return;
+        }
+
+        String description = creature.getDescription();
+        if (data[7].equals("UNKNOWN")) {
+            try {
+                description = GameText.getUnknownMessage(Integer.parseInt(data[17]));
+            } catch (NumberFormatException e) {
+                // Если номер шутки не пришёл, оставляем обычное описание.
+            }
+        }
+        Label result = new Label(first + " + " + second + " → " + creature.getName());
+        result.setWrapText(true);
+        result.setStyle("-fx-text-fill: #86ead5; -fx-font-weight: bold;");
+        Label details = new Label(description);
+        details.setWrapText(true);
+        details.setStyle("-fx-text-fill: #eee7ff;");
+        actions.getChildren().setAll(result, details);
+        geneticWindow = null;
+    }
+
     private void disconnect(String reason) {
+        actions = null;
+        geneticWindow = null;
         role = null;
         root.getChildren().setAll(form);
         status.setText(reason);
