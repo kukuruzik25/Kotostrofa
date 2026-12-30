@@ -33,8 +33,7 @@ public class GameManager {
             return;
         }
 
-        if (players.size() >= 2 ||
-                gameState.getPhase().equals("FINISHED")) {
+        if (players.size() >= 2 || gameState.getPhase().equals("FINISHED")) {
             sendError(player, "ROOM_FULL");
             player.close();
             return;
@@ -108,8 +107,7 @@ public class GameManager {
 
     // Обработка игровых действий
 
-    public synchronized void handleAction(ClientHandler player,
-                                          Message message) {
+    public synchronized void handleAction(ClientHandler player, Message message) {
         if (!players.contains(player)) {
             sendError(player, "NOT_JOINED");
             return;
@@ -145,8 +143,7 @@ public class GameManager {
             return;
         }
 
-        if (players.size() != 2 ||
-                gameState.getPhase().equals("FINISHED")) {
+        if (players.size() != 2 || gameState.getPhase().equals("FINISHED")) {
             sendError(player, "WRONG_PHASE");
             return;
         }
@@ -200,8 +197,7 @@ public class GameManager {
 
     // Выбор ДНК
 
-    private void selectDna(ClientHandler player,
-                           String dna1, String dna2) {
+    private void selectDna(ClientHandler player, String dna1, String dna2) {
         if (!checkRole(player, "GENETIC")) {
             return;
         }
@@ -215,8 +211,7 @@ public class GameManager {
             return;
         }
 
-        if (!GameConfig.isValidDna(dna1) ||
-                !GameConfig.isValidDna(dna2)) {
+        if (!GameConfig.isValidDna(dna1) || !GameConfig.isValidDna(dna2)) {
             sendError(player, "BAD_DNA");
             return;
         }
@@ -226,8 +221,7 @@ public class GameManager {
         int unknownMessageId = 0;
 
         if (creature.getId().equals("UNKNOWN")) {
-            unknownMessageId =
-                    random.nextInt(GameText.UNKNOWN_MESSAGES.size()) + 1;
+            unknownMessageId = random.nextInt(GameText.UNKNOWN_MESSAGES.size()) + 1;
         }
 
         gameState.setGenome(
@@ -236,7 +230,6 @@ public class GameManager {
                 creature.getId(),
                 unknownMessageId
         );
-
         sendState();
     }
 
@@ -250,8 +243,7 @@ public class GameManager {
 
         String phase = gameState.getPhase();
 
-        if (!phase.equals("PREPARATION") &&
-                !phase.equals("INCUBATION")) {
+        if (!phase.equals("PREPARATION") && !phase.equals("INCUBATION")) {
             sendError(player, "WRONG_PHASE");
             return false;
         }
@@ -337,15 +329,13 @@ public class GameManager {
     }
 
     private synchronized void tick(Timer currentTimer) {
-        if (timer != currentTimer ||
-                !gameState.getPhase().equals("INCUBATION")) {
+        if (timer != currentTimer || !gameState.getPhase().equals("INCUBATION")) {
             return;
         }
 
         gameState.decreaseTime();
 
-        Creature creature =
-                GameConfig.getCreatureById(gameState.getCreatureId());
+        Creature creature = GameConfig.getCreatureById(gameState.getCreatureId());
 
         if (!creature.hasCorrectConditions(
                 gameState.getTemperature(),
@@ -377,21 +367,14 @@ public class GameManager {
             return;
         }
 
-        int elapsedTime =
-                GameConfig.INCUBATION_TIME - gameState.getRemainingTime();
+        int elapsedTime = GameConfig.INCUBATION_TIME - gameState.getRemainingTime();
 
-        if (anomalies.size() == 1 && elapsedTime == 5) {
+        if (elapsedTime == 3) {
             startAnomaly(anomalies.get(0));
         }
 
-        if (anomalies.size() == 2) {
-            if (elapsedTime == 2) {
-                startAnomaly(anomalies.get(0));
-            }
-
-            if (elapsedTime == 8) {
-                startAnomaly(anomalies.get(1));
-            }
+        if (elapsedTime == 14) {
+            startAnomaly(anomalies.get(1));
         }
 
         sendState();
@@ -410,21 +393,18 @@ public class GameManager {
         ));
     }
 
-    private void fixAnomaly(ClientHandler player,
-                            String anomalyId, int answer) {
+    private void fixAnomaly(ClientHandler player, String anomalyId, int answer) {
 
         if (!checkPhase(player, "INCUBATION")) {
             return;
         }
 
-        if (!gameState.hasActiveAnomaly() ||
-                !gameState.getAnomalyId().equals(anomalyId)) {
+        if (!gameState.hasActiveAnomaly() || !gameState.getAnomalyId().equals(anomalyId)) {
             sendError(player, "NO_ACTIVE_ANOMALY");
             return;
         }
 
-        Anomaly anomaly =
-                AnomalyConfig.getAnomalyById(anomalyId);
+        Anomaly anomaly = AnomalyConfig.getAnomalyById(anomalyId);
 
         if (!checkRole(player, anomaly.getRole())) {
             return;
@@ -454,8 +434,7 @@ public class GameManager {
     private void finishOrder() {
         stopTimer();
 
-        Creature creature =
-                GameConfig.getCreatureById(gameState.getCreatureId());
+        Creature creature = GameConfig.getCreatureById(gameState.getCreatureId());
 
         Order order = orders.get(gameState.getRound() - 1);
 
