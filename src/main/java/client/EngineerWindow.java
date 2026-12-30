@@ -50,7 +50,6 @@ public class EngineerWindow extends VBox {
     }
 
     public void showRunning() {
-        start.setDisable(true);
-        start.setText("Инкубация запущена");
+        getChildren().remove(start);
     }
 }

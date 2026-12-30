@@ -35,6 +35,8 @@ public class StartWindow extends Application {
     private NetworkClient activeClient;
     private EngineerWindow engineerWindow;
     private Label conditions;
+    private Label details;
+    private EggPanel egg;
 
     @Override
     public void start(Stage stage) {
@@ -154,6 +156,7 @@ public class StartWindow extends Application {
                 disconnect("Сервер отклонил подключение. Проверь имя.");
             }
         } else if (message.getType() == MessageType.RESULT && data.length >= 4) {
+            if (egg != null) egg.update(0);
             if (engineerWindow != null) {
                 engineerWindow.setDisable(true);
             }
@@ -191,14 +194,20 @@ public class StartWindow extends Application {
                 boolean running = data[0].equals("INCUBATION");
                 String phase = running ? "Инкубация" : "Настройка инкубатора";
                 conditions.setText(phase + "   •   " + data[8] + " °C   •   " + data[9] + " %");
-                if (running && engineerWindow != null) {
-                    engineerWindow.showRunning();
+                if (running) {
+                    try {
+                        showIncubation(Integer.parseInt(data[4]));
+                    } catch (NumberFormatException e) {
+                        disconnect("Не удалось прочитать время инкубации.");
+                    }
                 }
             }
         }
     }
 
     private void showOrder(NetworkClient client, String round, Order order) {
+        if (egg != null) egg.stop();
+        egg = null;
         activeClient = client;
         engineerWindow = null;
         conditions = null;
@@ -239,7 +248,7 @@ public class StartWindow extends Application {
         Label result = new Label(first + " + " + second + " → " + creature.getName());
         result.setWrapText(true);
         result.setStyle("-fx-text-fill: #86ead5; -fx-font-weight: bold;");
-        Label details = new Label(description);
+        details = new Label(description);
         details.setWrapText(true);
         details.setStyle("-fx-text-fill: #eee7ff;");
         conditions = new Label();
@@ -257,6 +266,15 @@ public class StartWindow extends Application {
         geneticWindow = null;
     }
 
+    private void showIncubation(int seconds) {
+        if (egg == null) {
+            egg = new EggPanel();
+            actions.getChildren().set(actions.getChildren().indexOf(details), egg);
+            if (engineerWindow != null) engineerWindow.showRunning();
+        }
+        egg.update(seconds);
+    }
+
     private void disconnect(String reason) {
         engineerWindow = null;
         conditions = null;
@@ -272,6 +290,8 @@ public class StartWindow extends Application {
             System.err.println(e.getMessage());
         }
         activeClient = null;
+        egg = null;
+        details = null;
         socket = null;
     }
 
@@ -283,6 +303,7 @@ public class StartWindow extends Application {
 
     @Override
     public void stop() throws IOException {
+        if (egg != null) egg.stop();
         if (activeClient != null) {
             activeClient.close();
         } else if (socket != null) {
