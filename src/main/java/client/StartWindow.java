@@ -33,6 +33,7 @@ public class StartWindow extends Application {
     private boolean firstPlayer;
     private ResultPanel resultPanel;
     private int chaos;
+    private String catalog = "-";
     private VBox actions;
     private GeneticWindow geneticWindow;
     private NetworkClient activeClient;
@@ -170,6 +171,7 @@ public class StartWindow extends Application {
             }
             if (egg != null) egg.stop();
             resultPanel = new ResultPanel(client, data[0], creature, data[3]);
+            panel.showResult();
             panel.getChildren().remove(anomalyPanel);
             actions.getChildren().setAll(resultPanel);
         } else if (message.getType() == MessageType.GAME_OVER) {
@@ -202,6 +204,7 @@ public class StartWindow extends Application {
             showOrder(client, data[0], order);
         } else if (message.getType() == MessageType.STATE_UPDATE && data.length > 0) {
             if (panel != null && data.length >= 18) {
+                catalog = data[14];
                 try {
                     chaos = Integer.parseInt(data[3]);
                     panel.updateChaos(chaos);
@@ -247,6 +250,7 @@ public class StartWindow extends Application {
         engineerWindow = null;
         conditions = null;
         panel = new OrderPanel(role, round, order);
+        panel.setCatalogAction(() -> showCatalog(catalog));
         anomalyPanel = new AnomalyPanel(client, role, round);
         actions = new VBox(6);
         geneticWindow = null;
@@ -304,6 +308,8 @@ public class StartWindow extends Application {
 
     private void showIncubation(int seconds) {
         if (egg == null) {
+            // Напарник мог запустить инкубацию, пока открыт каталог.
+            if (root.getChildren().getFirst() != panel) root.getChildren().setAll(panel);
             panel.showIncubation();
             egg = new EggPanel();
             actions.getChildren().set(actions.getChildren().indexOf(details), egg);
@@ -312,10 +318,16 @@ public class StartWindow extends Application {
         egg.update(seconds);
     }
 
+    private void showCatalog(String opened) {
+        var previous = root.getChildren().getFirst();
+        CatalogPanel cards = new CatalogPanel(opened, () -> root.getChildren().setAll(previous));
+        root.getChildren().setAll(cards);
+    }
+
     private void showEnding(boolean won, int score, String reason) {
-        String lastOrder = resultPanel == null ? null : resultPanel.getSummary();
-        EndingPanel ending = new EndingPanel(won, score, chaos, reason, lastOrder,
-                () -> root.getChildren().setAll(form));
+        String finalCatalog = catalog;
+        EndingPanel ending = new EndingPanel(won, score, chaos, reason, resultPanel,
+                () -> root.getChildren().setAll(form), () -> showCatalog(finalCatalog));
         closeSession();
         status.setText("");
         root.getChildren().setAll(ending);
@@ -328,6 +340,7 @@ public class StartWindow extends Application {
     }
 
     private void closeSession() {
+        catalog = "-";
         chaos = 0;
         resultPanel = null;
         panel = null;

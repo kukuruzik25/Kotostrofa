@@ -6,10 +6,16 @@ import common.Message;
 import common.MessageType;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.geometry.Pos;
 import javafx.scene.layout.VBox;
 
 public class ResultPanel extends VBox {
     private final String summary;
+    private final Creature creature;
+
+    public Creature getCreature() {
+        return creature;
+    }
 
     public String getSummary() {
         return summary;
@@ -21,7 +27,8 @@ public class ResultPanel extends VBox {
     private boolean sent;
 
     public ResultPanel(NetworkClient client, String round, Creature creature, String reason) {
-        setSpacing(12);
+        this.creature = creature;
+        setSpacing(10);
         Label title = new Label();
         Label explanation = new Label();
         if (reason.equals("OK")) {
@@ -43,6 +50,12 @@ public class ResultPanel extends VBox {
         score.setStyle("-fx-text-fill: #cfb3ff; -fx-font-weight: bold;");
         waiting.setStyle("-fx-text-fill: #eee7ff;");
         getChildren().addAll(title, explanation, score);
+        CreaturePicture picture = new CreaturePicture(creature, 150);
+        if (picture.getImage() != null) {
+            explanation.setGraphic(picture);
+            explanation.setGraphicTextGap(16);
+            explanation.setAlignment(Pos.CENTER_LEFT);
+        }
 
         if (!round.equals(String.valueOf(GameConfig.TOTAL_ORDERS))) {
             ready.setMaxWidth(Double.MAX_VALUE);

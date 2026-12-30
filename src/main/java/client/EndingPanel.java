@@ -13,10 +13,10 @@ import javafx.scene.text.TextAlignment;
 
 public class EndingPanel extends VBox {
     public EndingPanel(boolean won, int score, int chaos, String reason,
-                       String lastOrder, Runnable openMenu) {
+                       ResultPanel lastOrder, Runnable openMenu, Runnable openCatalog) {
         setAlignment(Pos.CENTER);
         setPadding(new Insets(24));
-        setSpacing(16);
+        setSpacing(12);
         setMaxWidth(560);
         setStyle("-fx-base: #493768; -fx-background-color: #35274f; -fx-background-radius: 18;");
 
@@ -32,14 +32,22 @@ public class EndingPanel extends VBox {
             getChildren().add(text("Хаос достиг 100%. Эксперимент остановлен.", 15, color));
         }
         if (lastOrder != null) {
-            getChildren().add(text(lastOrder, 15, "#eee7ff"));
+            Label summary = text(lastOrder.getSummary(), 15, "#eee7ff");
+            CreaturePicture picture = new CreaturePicture(lastOrder.getCreature(), 126);
+            if (picture.getImage() != null) {
+                summary.setGraphic(picture);
+                summary.setGraphicTextGap(12);
+            }
+            getChildren().add(summary);
         }
 
         Button menu = new Button("В меню");
         menu.setOnAction(event -> openMenu.run());
         Button exit = new Button("Выйти из игры");
         exit.setOnAction(event -> Platform.exit());
-        HBox buttons = new HBox(12, menu, exit);
+        Button catalog = new Button("Каталог");
+        catalog.setOnAction(event -> openCatalog.run());
+        HBox buttons = new HBox(12, menu, catalog, exit);
         buttons.setAlignment(Pos.CENTER);
         buttons.setStyle("-fx-font-size: 15px;");
         getChildren().add(buttons);
