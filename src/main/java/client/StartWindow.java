@@ -37,6 +37,8 @@ public class StartWindow extends Application {
     private Label conditions;
     private Label details;
     private EggPanel egg;
+    private OrderPanel panel;
+    private AnomalyPanel anomalyPanel;
 
     @Override
     public void start(Stage stage) {
@@ -146,6 +148,8 @@ public class StartWindow extends Application {
 
         String[] data = message.getData();
         if (message.getType() == MessageType.ERROR) {
+            if (data.length > 0 && data[0].equals("NO_ACTIVE_ANOMALY")) return;
+            if (conditions != null && data.length > 0 && data[0].equals("WRONG_PHASE")) return;
             if (geneticWindow != null && data.length > 0 && data[0].equals("BAD_DNA")) {
                 geneticWindow.showError();
             } else if (data.length > 0 && data[0].equals("ROOM_FULL")) {
@@ -164,7 +168,11 @@ public class StartWindow extends Application {
                 conditions.setText(data[1].equals("SUCCESS") ? "Заказ выполнен!" : "Заказ не выполнен.");
             }
         } else if (message.getType() == MessageType.GAME_OVER) {
-            disconnect("Второй игрок отключился.");
+            if (data.length >= 3 && data[2].equals("CHAOS_LIMIT")) {
+                disconnect("Хаос достиг 100%. Партия проиграна.");
+            } else {
+                disconnect("Второй игрок отключился.");
+            }
         } else if (message.getType() == MessageType.ROLE) {
             if (data.length != 2 || (!data[1].equals("GENETIC") && !data[1].equals("ENGINEER"))) {
                 disconnect("Не удалось определить роль.");
@@ -183,6 +191,15 @@ public class StartWindow extends Application {
             }
             showOrder(client, data[0], order);
         } else if (message.getType() == MessageType.STATE_UPDATE && data.length > 0) {
+            if (panel != null && data.length >= 18) {
+                try {
+                    panel.updateChaos(Integer.parseInt(data[3]));
+                } catch (NumberFormatException e) {
+                    disconnect("Не удалось прочитать уровень хаоса.");
+                    return;
+                }
+                anomalyPanel.update(data[10], data[11], data[16]);
+            }
             if (data[0].equals("WAITING")) {
                 status.setText("Ждём второго игрока…");
             } else if (data.length >= 18 && !data[7].equals("-")
@@ -211,8 +228,9 @@ public class StartWindow extends Application {
         activeClient = client;
         engineerWindow = null;
         conditions = null;
-        OrderPanel panel = new OrderPanel(role, round, order);
-        actions = new VBox(10);
+        panel = new OrderPanel(role, round, order);
+        anomalyPanel = new AnomalyPanel(client, role, round);
+        actions = new VBox(6);
         geneticWindow = null;
         if (role.equals("GENETIC")) {
             geneticWindow = new GeneticWindow(client, round);
@@ -223,7 +241,7 @@ public class StartWindow extends Application {
             waiting.setWrapText(true);
             actions.getChildren().add(waiting);
         }
-        panel.getChildren().add(actions);
+        panel.getChildren().addAll(actions, anomalyPanel);
         root.getChildren().setAll(panel);
     }
 
@@ -268,6 +286,7 @@ public class StartWindow extends Application {
 
     private void showIncubation(int seconds) {
         if (egg == null) {
+            panel.showIncubation();
             egg = new EggPanel();
             actions.getChildren().set(actions.getChildren().indexOf(details), egg);
             if (engineerWindow != null) engineerWindow.showRunning();
@@ -276,6 +295,8 @@ public class StartWindow extends Application {
     }
 
     private void disconnect(String reason) {
+        panel = null;
+        anomalyPanel = null;
         engineerWindow = null;
         conditions = null;
         actions = null;
