@@ -75,6 +75,16 @@ public class StartWindow extends Application {
         connectButton.setOnAction(event -> connectToServer());
 
         Button rulesButton = new Button("Правила игры");
+
+        Button catalogButton = new Button("Каталог существ");
+        catalogButton.setMaxWidth(Double.MAX_VALUE);
+        catalogButton.disableProperty().bind(connectButton.disableProperty());
+
+        catalogButton.setOnAction(event -> {
+            CatalogPanel cards = new CatalogPanel(() -> root.getChildren().setAll(form));
+            root.getChildren().setAll(cards);
+        });
+
         Label rules = new Label("Выполните 3 заказа из 5 и не допускайте 100% хаоса. "
                 + "Генетик выбирает два образца ДНК, инженер следит за условиями. "
                 + "На ответ при аномалии даётся " + GameConfig.ANOMALY_TIME + " с. "
@@ -90,7 +100,7 @@ public class StartWindow extends Application {
         });
 
         form = new VBox(8, heading, nameLabel, nameField, addressLabel, addressField,
-                connectButton, status, rulesButton, rules);
+                connectButton, status, rulesButton, rules, catalogButton);
         form.setMaxWidth(470);
         form.setPadding(new Insets(18, 30, 20, 30));
         form.setAlignment(Pos.CENTER_LEFT);
