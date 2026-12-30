@@ -39,29 +39,35 @@ public class EventManager {
                     Map.entry("CLOCK", 1),
                     Map.entry("DOOR", 2),
                     Map.entry("LOOP", 3),
-                    Map.entry("LANGUAGE", 1)
-            );
+                    Map.entry("LANGUAGE", 1));
 
     public boolean isCorrectAnswer(String anomalyId, int answer) {
         Integer correctAnswer = CORRECT_ANSWERS.get(anomalyId);
 
-        return correctAnswer != null
-                && correctAnswer == answer;
+        return correctAnswer != null && correctAnswer == answer;
     }
 
     public List<Anomaly> selectAnomalies() {
-        List<Anomaly> anomalies = new ArrayList<>(AnomalyConfig.ANOMALIES);
+        List<Anomaly> geneticAnomalies = new ArrayList<>();
+        List<Anomaly> engineerAnomalies = new ArrayList<>();
 
-        Collections.shuffle(anomalies);
+        for (Anomaly anomaly : AnomalyConfig.ANOMALIES) {
+            if (anomaly.getRole().equals("GENETIC")) {
+                geneticAnomalies.add(anomaly);
+            } else {
+                engineerAnomalies.add(anomaly);
+            }
+        }
 
         Random random = new Random();
-        int count = random.nextInt(GameConfig.MAX_ANOMALIES + 1);
 
         List<Anomaly> selected = new ArrayList<>();
 
-        for (int i = 0; i < count; i++) {
-            selected.add(anomalies.get(i));
-        }
+        selected.add(geneticAnomalies.get(random.nextInt(geneticAnomalies.size())));
+
+        selected.add(engineerAnomalies.get(random.nextInt(engineerAnomalies.size())));
+
+        Collections.shuffle(selected);
 
         return selected;
     }

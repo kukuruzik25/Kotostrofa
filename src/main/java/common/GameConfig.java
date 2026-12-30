@@ -8,8 +8,8 @@ import java.util.Random;
 
 public class GameConfig {
     public static final int TOTAL_ORDERS = 5;
-    public static final int INCUBATION_TIME = 15;
-    public static final int ANOMALY_TIME = 6;
+    public static final int INCUBATION_TIME = 25;
+    public static final int ANOMALY_TIME = 10;
     public static final int MAX_CHAOS = 100;
     public static final int MAX_ANOMALIES = 2;
 
