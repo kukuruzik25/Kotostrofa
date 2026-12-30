@@ -9,6 +9,12 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
 public class ResultPanel extends VBox {
+    private final String summary;
+
+    public String getSummary() {
+        return summary;
+    }
+
     private final Label score = new Label();
     private final Label waiting = new Label();
     private final Button ready = new Button("Готов");
@@ -31,6 +37,7 @@ public class ResultPanel extends VBox {
                 explanation.setText(creature.getName() + " — температура или влажность вне нормы.");
             }
         }
+        summary = title.getText() + " " + explanation.getText();
         explanation.setWrapText(true);
         explanation.setStyle("-fx-text-fill: #eee7ff;");
         score.setStyle("-fx-text-fill: #cfb3ff; -fx-font-weight: bold;");

@@ -32,6 +32,7 @@ public class StartWindow extends Application {
     private String role;
     private boolean firstPlayer;
     private ResultPanel resultPanel;
+    private int chaos;
     private VBox actions;
     private GeneticWindow geneticWindow;
     private NetworkClient activeClient;
@@ -172,11 +173,12 @@ public class StartWindow extends Application {
             panel.getChildren().remove(anomalyPanel);
             actions.getChildren().setAll(resultPanel);
         } else if (message.getType() == MessageType.GAME_OVER) {
-            if (data.length >= 3 && data[2].equals("CHAOS_LIMIT")) {
-                disconnect("Хаос достиг 100%. Партия проиграна.");
-            } else if (data.length >= 3 && data[2].equals("ORDERS_DONE")) {
-                String outcome = data[0].equals("WIN") ? "Победа!" : "Поражение.";
-                disconnect(outcome + " Выполнено заказов — " + data[1] + " из " + GameConfig.TOTAL_ORDERS);
+            if (data.length >= 3 && (data[2].equals("CHAOS_LIMIT") || data[2].equals("ORDERS_DONE"))) {
+                try {
+                    showEnding(data[0].equals("WIN"), Integer.parseInt(data[1]), data[2]);
+                } catch (NumberFormatException e) {
+                    disconnect("Не удалось прочитать итог партии.");
+                }
             } else {
                 disconnect("Второй игрок отключился.");
             }
@@ -201,7 +203,8 @@ public class StartWindow extends Application {
         } else if (message.getType() == MessageType.STATE_UPDATE && data.length > 0) {
             if (panel != null && data.length >= 18) {
                 try {
-                    panel.updateChaos(Integer.parseInt(data[3]));
+                    chaos = Integer.parseInt(data[3]);
+                    panel.updateChaos(chaos);
                 } catch (NumberFormatException e) {
                     disconnect("Не удалось прочитать уровень хаоса.");
                     return;
@@ -309,7 +312,23 @@ public class StartWindow extends Application {
         egg.update(seconds);
     }
 
+    private void showEnding(boolean won, int score, String reason) {
+        String lastOrder = resultPanel == null ? null : resultPanel.getSummary();
+        EndingPanel ending = new EndingPanel(won, score, chaos, reason, lastOrder,
+                () -> root.getChildren().setAll(form));
+        closeSession();
+        status.setText("");
+        root.getChildren().setAll(ending);
+    }
+
     private void disconnect(String reason) {
+        closeSession();
+        root.getChildren().setAll(form);
+        status.setText(reason);
+    }
+
+    private void closeSession() {
+        chaos = 0;
         resultPanel = null;
         panel = null;
         anomalyPanel = null;
@@ -318,8 +337,6 @@ public class StartWindow extends Application {
         actions = null;
         geneticWindow = null;
         role = null;
-        root.getChildren().setAll(form);
-        status.setText(reason);
         setBusy(false);
         try {
             stop();
