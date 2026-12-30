@@ -25,6 +25,7 @@ public class EngineerWindow extends VBox {
                 creature.getMinHumidity(), creature.getMaxHumidity(), MessageType.SET_HUMIDITY);
 
         start.setMaxWidth(Double.MAX_VALUE);
+        start.getStyleClass().add("primary");
         start.setOnAction(event -> {
             start.setDisable(true);
             client.sendLater(new Message(MessageType.START_INCUBATION, round).toString());

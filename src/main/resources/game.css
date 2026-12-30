@@ -1,0 +1,69 @@
+.root {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 15px;
+    -fx-base: #493768;
+    -fx-background-color: radial-gradient(center 50% 25%, radius 85%, #3b2a60, #18142b);
+    -fx-focus-color: #aa96f5;
+    -fx-faint-focus-color: transparent;
+}
+.label { -fx-text-fill: #ede7ff; }
+.card {
+    -fx-background-color: #302544;
+    -fx-border-color: #604d82;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-effect: dropshadow(gaussian, #10092288, 20, 0.1, 0, 6);
+}
+.title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f5f0ff;
+}
+.subtitle {
+    -fx-text-fill: #95ebd6;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+.text-field {
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: #b6a9c9;
+    -fx-background-color: #201931;
+    -fx-padding: 7 12;
+    -fx-highlight-fill: #7256a5;
+}
+.button, .toggle-button, .text-field {
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+    -fx-border-color: #685687;
+}
+.button, .toggle-button {
+    -fx-background-color: #493867;
+    -fx-text-fill: #faf6ff;
+    -fx-padding: 5 12;
+    -fx-cursor: hand;
+}
+.button:hover, .toggle-button:hover { -fx-background-color: #604888; }
+.button:focused, .toggle-button:focused, .text-field:focused { -fx-border-color: #b7a3ff; }
+.button.primary, .toggle-button:selected {
+    -fx-background-color: #86ead5;
+    -fx-border-color: transparent;
+    -fx-font-weight: bold;
+    -fx-text-fill: #201931;
+}
+.button.primary:hover { -fx-background-color: #aff6e5; }
+.button:pressed, .toggle-button:pressed { -fx-opacity: 0.8; }
+.button:disabled, .toggle-button:disabled { -fx-opacity: 0.5; }
+.progress-bar > .track, .slider > .track {
+    -fx-background-color: #19152d;
+    -fx-background-radius: 8;
+}
+.progress-bar > .bar {
+    -fx-background-color: -fx-accent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+}
+.slider > .thumb {
+    -fx-background-color: #86ead5;
+    -fx-cursor: hand;
+}
+.scroll-pane > .viewport { -fx-background-color: transparent; }

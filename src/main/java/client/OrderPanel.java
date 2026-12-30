@@ -8,6 +8,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Button;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.geometry.Pos;
 import javafx.scene.layout.VBox;
 
@@ -23,7 +24,7 @@ public class OrderPanel extends VBox {
         setSpacing(8);
         setPadding(new Insets(16));
         setMaxWidth(720);
-        setStyle("-fx-base: #493768; -fx-background-color: #35274f; -fx-background-radius: 18; -fx-font-size: 15px;");
+        getStyleClass().add("card");
 
         Label number = new Label("Заказ " + round + " из " + GameConfig.TOTAL_ORDERS);
         number.setStyle("-fx-text-fill: #cfb3ff; -fx-font-weight: bold;");
@@ -54,8 +55,11 @@ public class OrderPanel extends VBox {
         customer.setWrapText(true);
         bar.setPrefSize(110, 10);
         HBox header = new HBox(12, number, chaos, bar, catalog);
+        number.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(number, Priority.ALWAYS);
         header.setAlignment(Pos.CENTER_LEFT);
         orderInfo.getChildren().addAll(roleLabel, customer, description, requirements);
+        orderInfo.setStyle("-fx-background-color: #241c38; -fx-background-radius: 12; -fx-padding: 12;");
         getChildren().addAll(header, orderInfo);
     }
 

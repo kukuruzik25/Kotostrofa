@@ -18,7 +18,7 @@ public class EndingPanel extends VBox {
         setPadding(new Insets(24));
         setSpacing(12);
         setMaxWidth(560);
-        setStyle("-fx-base: #493768; -fx-background-color: #35274f; -fx-background-radius: 18;");
+        getStyleClass().add("card");
 
         String color = won ? "#86ead5" : "#ff9ea9";
         Label outcome = text(won ? "Победа!" : "Поражение", 28, color);
@@ -42,6 +42,7 @@ public class EndingPanel extends VBox {
         }
 
         Button menu = new Button("В меню");
+        menu.getStyleClass().add("primary");
         menu.setOnAction(event -> openMenu.run());
         Button exit = new Button("Выйти из игры");
         exit.setOnAction(event -> Platform.exit());

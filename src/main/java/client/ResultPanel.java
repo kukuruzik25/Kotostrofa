@@ -59,6 +59,7 @@ public class ResultPanel extends VBox {
 
         if (!round.equals(String.valueOf(GameConfig.TOTAL_ORDERS))) {
             ready.setMaxWidth(Double.MAX_VALUE);
+            ready.getStyleClass().add("primary");
             ready.setDisable(true);
             ready.setOnAction(event -> {
                 sent = true;

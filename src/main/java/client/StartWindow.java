@@ -15,6 +15,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -47,7 +48,14 @@ public class StartWindow extends Application {
     @Override
     public void start(Stage stage) {
         Label title = new Label("Котастрофа");
-        title.setStyle("-fx-text-fill: #e0caff; -fx-font-size: 32px; -fx-font-weight: bold;");
+        title.getStyleClass().add("title");
+        Label subtitle = new Label("НИИ ИМЕНИ МЯУ");
+        subtitle.getStyleClass().add("subtitle");
+        HBox heading = new HBox(14);
+        heading.setAlignment(Pos.CENTER);
+        CreaturePicture mascot = new CreaturePicture(GameConfig.getCreatureById("UNKNOWN"), 92);
+        if (mascot.getImage() != null) heading.getChildren().add(mascot);
+        heading.getChildren().add(new VBox(2, subtitle, title));
 
         Label nameLabel = new Label("Имя игрока");
         nameField = new TextField();
@@ -58,14 +66,19 @@ public class StartWindow extends Application {
 
         status = new Label();
         status.setWrapText(true);
+        status.setStyle("-fx-text-fill: #ffd28c;");
+        status.managedProperty().bind(status.textProperty().isNotEmpty());
         connectButton = new Button("Подключиться");
+        connectButton.getStyleClass().add("primary");
+        nameField.setOnAction(event -> connectButton.fire());
+        addressField.setOnAction(event -> connectButton.fire());
         connectButton.setOnAction(event -> connectToServer());
 
         Button rulesButton = new Button("Правила игры");
-        Label rules = new Label("- Выполните вместе хотя бы 3 заказа из 5.\n"
-                + "- Генетик выбирает два образца ДНК, инженер настраивает инкубатор.\n"
-                + "- После каждого заказа вы меняетесь ролями.\n"
-                + "- Если хаос достиг 100% - вы проигрываете.");
+        Label rules = new Label("Выполните 3 заказа из 5 и не допускайте 100% хаоса. "
+                + "Генетик выбирает два образца ДНК, инженер следит за условиями. "
+                + "На ответ при аномалии есть 6 секунд. После заказа вы меняетесь ролями.");
+        rules.setStyle("-fx-font-size: 14px; -fx-text-fill: #d7ccef;");
         rules.setWrapText(true);
         rules.setVisible(false);
         rules.managedProperty().bind(rules.visibleProperty());
@@ -75,21 +88,25 @@ public class StartWindow extends Application {
             rulesButton.setText(rules.isVisible() ? "Скрыть правила" : "Правила игры");
         });
 
-        form = new VBox(10, title, nameLabel, nameField, addressLabel, addressField,
+        form = new VBox(8, heading, nameLabel, nameField, addressLabel, addressField,
                 connectButton, status, rulesButton, rules);
-        form.setMaxWidth(360);
+        form.setMaxWidth(470);
+        form.setPadding(new Insets(18, 30, 20, 30));
         form.setAlignment(Pos.CENTER_LEFT);
-        form.setStyle("-fx-base: #493768; -fx-font-size: 15px;");
+        form.getStyleClass().add("card");
         connectButton.setMaxWidth(Double.MAX_VALUE);
         rulesButton.setMaxWidth(Double.MAX_VALUE);
 
         root = new VBox(form);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(12));
-        root.setStyle("-fx-background-color: #211a33;");
+        root.setFillWidth(true);
 
         stage.setTitle("Котастрофа — НИИ имени Мяу");
-        stage.setScene(new Scene(root, 680, 560));
+        Scene scene = new Scene(root, 720, 600);
+        var css = getClass().getResource("/game.css");
+        if (css != null) scene.getStylesheets().add(css.toExternalForm());
+        stage.setScene(scene);
         stage.setMinWidth(590);
         stage.setMinHeight(580);
         stage.show();
@@ -268,7 +285,6 @@ public class StartWindow extends Application {
     }
 
     private void showCreature(String[] data) {
-        // Порядок полей задаёт GameState.toMessage() на сервере.
         String first = GameConfig.DNA_NAMES.get(data[5]);
         String second = GameConfig.DNA_NAMES.get(data[6]);
         Creature creature = GameConfig.getCreatureById(data[7]);
@@ -282,7 +298,6 @@ public class StartWindow extends Application {
             try {
                 description = GameText.getUnknownMessage(Integer.parseInt(data[17]));
             } catch (NumberFormatException e) {
-                // Если номер шутки не пришёл, оставляем обычное описание.
             }
         }
         Label result = new Label(first + " + " + second + " → " + creature.getName());
@@ -308,7 +323,6 @@ public class StartWindow extends Application {
 
     private void showIncubation(int seconds) {
         if (egg == null) {
-            // Напарник мог запустить инкубацию, пока открыт каталог.
             if (root.getChildren().getFirst() != panel) root.getChildren().setAll(panel);
             panel.showIncubation();
             egg = new EggPanel();
