@@ -15,6 +15,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -32,6 +33,8 @@ public class StartWindow extends Application {
     private String role;
     private boolean firstPlayer;
     private ResultPanel resultPanel;
+    private int chaos;
+    private String catalog = "-";
     private VBox actions;
     private GeneticWindow geneticWindow;
     private NetworkClient activeClient;
@@ -45,7 +48,14 @@ public class StartWindow extends Application {
     @Override
     public void start(Stage stage) {
         Label title = new Label("Котастрофа");
-        title.setStyle("-fx-text-fill: #e0caff; -fx-font-size: 32px; -fx-font-weight: bold;");
+        title.getStyleClass().add("title");
+        Label subtitle = new Label("НИИ ИМЕНИ МЯУ");
+        subtitle.getStyleClass().add("subtitle");
+        HBox heading = new HBox(14);
+        heading.setAlignment(Pos.CENTER);
+        CreaturePicture mascot = new CreaturePicture(GameConfig.getCreatureById("UNKNOWN"), 92);
+        if (mascot.getImage() != null) heading.getChildren().add(mascot);
+        heading.getChildren().add(new VBox(2, subtitle, title));
 
         Label nameLabel = new Label("Имя игрока");
         nameField = new TextField();
@@ -56,14 +66,20 @@ public class StartWindow extends Application {
 
         status = new Label();
         status.setWrapText(true);
+        status.setStyle("-fx-text-fill: #ffd28c;");
+        status.managedProperty().bind(status.textProperty().isNotEmpty());
         connectButton = new Button("Подключиться");
+        connectButton.getStyleClass().add("primary");
+        nameField.setOnAction(event -> connectButton.fire());
+        addressField.setOnAction(event -> connectButton.fire());
         connectButton.setOnAction(event -> connectToServer());
 
         Button rulesButton = new Button("Правила игры");
-        Label rules = new Label("- Выполните вместе хотя бы 3 заказа из 5.\n"
-                + "- Генетик выбирает два образца ДНК, инженер настраивает инкубатор.\n"
-                + "- После каждого заказа вы меняетесь ролями.\n"
-                + "- Если хаос достиг 100% - вы проигрываете.");
+        Label rules = new Label("Выполните 3 заказа из 5 и не допускайте 100% хаоса. "
+                + "Генетик выбирает два образца ДНК, инженер следит за условиями. "
+                + "На ответ при аномалии даётся " + GameConfig.ANOMALY_TIME + " с. "
+                + "После заказа вы меняетесь ролями.");
+        rules.setStyle("-fx-font-size: 14px; -fx-text-fill: #d7ccef;");
         rules.setWrapText(true);
         rules.setVisible(false);
         rules.managedProperty().bind(rules.visibleProperty());
@@ -73,21 +89,25 @@ public class StartWindow extends Application {
             rulesButton.setText(rules.isVisible() ? "Скрыть правила" : "Правила игры");
         });
 
-        form = new VBox(10, title, nameLabel, nameField, addressLabel, addressField,
+        form = new VBox(8, heading, nameLabel, nameField, addressLabel, addressField,
                 connectButton, status, rulesButton, rules);
-        form.setMaxWidth(360);
+        form.setMaxWidth(470);
+        form.setPadding(new Insets(18, 30, 20, 30));
         form.setAlignment(Pos.CENTER_LEFT);
-        form.setStyle("-fx-base: #493768; -fx-font-size: 15px;");
+        form.getStyleClass().add("card");
         connectButton.setMaxWidth(Double.MAX_VALUE);
         rulesButton.setMaxWidth(Double.MAX_VALUE);
 
         root = new VBox(form);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(12));
-        root.setStyle("-fx-background-color: #211a33;");
+        root.setFillWidth(true);
 
         stage.setTitle("Котастрофа — НИИ имени Мяу");
-        stage.setScene(new Scene(root, 680, 560));
+        Scene scene = new Scene(root, 720, 600);
+        var css = getClass().getResource("/game.css");
+        if (css != null) scene.getStylesheets().add(css.toExternalForm());
+        stage.setScene(scene);
         stage.setMinWidth(590);
         stage.setMinHeight(580);
         stage.show();
@@ -169,14 +189,16 @@ public class StartWindow extends Application {
             }
             if (egg != null) egg.stop();
             resultPanel = new ResultPanel(client, data[0], creature, data[3]);
+            panel.showResult();
             panel.getChildren().remove(anomalyPanel);
             actions.getChildren().setAll(resultPanel);
         } else if (message.getType() == MessageType.GAME_OVER) {
-            if (data.length >= 3 && data[2].equals("CHAOS_LIMIT")) {
-                disconnect("Хаос достиг 100%. Партия проиграна.");
-            } else if (data.length >= 3 && data[2].equals("ORDERS_DONE")) {
-                String outcome = data[0].equals("WIN") ? "Победа!" : "Поражение.";
-                disconnect(outcome + " Выполнено заказов — " + data[1] + " из " + GameConfig.TOTAL_ORDERS);
+            if (data.length >= 3 && (data[2].equals("CHAOS_LIMIT") || data[2].equals("ORDERS_DONE"))) {
+                try {
+                    showEnding(data[0].equals("WIN"), Integer.parseInt(data[1]), data[2]);
+                } catch (NumberFormatException e) {
+                    disconnect("Не удалось прочитать итог партии.");
+                }
             } else {
                 disconnect("Второй игрок отключился.");
             }
@@ -200,8 +222,10 @@ public class StartWindow extends Application {
             showOrder(client, data[0], order);
         } else if (message.getType() == MessageType.STATE_UPDATE && data.length > 0) {
             if (panel != null && data.length >= 18) {
+                catalog = data[14];
                 try {
-                    panel.updateChaos(Integer.parseInt(data[3]));
+                    chaos = Integer.parseInt(data[3]);
+                    panel.updateChaos(chaos);
                 } catch (NumberFormatException e) {
                     disconnect("Не удалось прочитать уровень хаоса.");
                     return;
@@ -244,6 +268,7 @@ public class StartWindow extends Application {
         engineerWindow = null;
         conditions = null;
         panel = new OrderPanel(role, round, order);
+        panel.setCatalogAction(() -> showCatalog(catalog));
         anomalyPanel = new AnomalyPanel(client, role, round);
         actions = new VBox(6);
         geneticWindow = null;
@@ -261,7 +286,6 @@ public class StartWindow extends Application {
     }
 
     private void showCreature(String[] data) {
-        // Порядок полей задаёт GameState.toMessage() на сервере.
         String first = GameConfig.DNA_NAMES.get(data[5]);
         String second = GameConfig.DNA_NAMES.get(data[6]);
         Creature creature = GameConfig.getCreatureById(data[7]);
@@ -275,7 +299,6 @@ public class StartWindow extends Application {
             try {
                 description = GameText.getUnknownMessage(Integer.parseInt(data[17]));
             } catch (NumberFormatException e) {
-                // Если номер шутки не пришёл, оставляем обычное описание.
             }
         }
         Label result = new Label(first + " + " + second + " → " + creature.getName());
@@ -301,6 +324,7 @@ public class StartWindow extends Application {
 
     private void showIncubation(int seconds) {
         if (egg == null) {
+            if (root.getChildren().getFirst() != panel) root.getChildren().setAll(panel);
             panel.showIncubation();
             egg = new EggPanel();
             actions.getChildren().set(actions.getChildren().indexOf(details), egg);
@@ -309,7 +333,30 @@ public class StartWindow extends Application {
         egg.update(seconds);
     }
 
+    private void showCatalog(String opened) {
+        var previous = root.getChildren().getFirst();
+        CatalogPanel cards = new CatalogPanel(opened, () -> root.getChildren().setAll(previous));
+        root.getChildren().setAll(cards);
+    }
+
+    private void showEnding(boolean won, int score, String reason) {
+        String finalCatalog = catalog;
+        EndingPanel ending = new EndingPanel(won, score, chaos, reason, resultPanel,
+                () -> root.getChildren().setAll(form), () -> showCatalog(finalCatalog));
+        closeSession();
+        status.setText("");
+        root.getChildren().setAll(ending);
+    }
+
     private void disconnect(String reason) {
+        closeSession();
+        root.getChildren().setAll(form);
+        status.setText(reason);
+    }
+
+    private void closeSession() {
+        catalog = "-";
+        chaos = 0;
         resultPanel = null;
         panel = null;
         anomalyPanel = null;
@@ -318,8 +365,6 @@ public class StartWindow extends Application {
         actions = null;
         geneticWindow = null;
         role = null;
-        root.getChildren().setAll(form);
-        status.setText(reason);
         setBusy(false);
         try {
             stop();
