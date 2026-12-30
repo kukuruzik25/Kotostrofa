@@ -4,6 +4,7 @@ import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
+import java.util.function.Consumer;
 
 public class NetworkClient {
     private final Socket socket;
@@ -15,7 +16,6 @@ public class NetworkClient {
         this.reader = new BufferedReader(
                 new InputStreamReader(socket.getInputStream(),
                         StandardCharsets.UTF_8));
-
         this.writer = new PrintWriter(
                 socket.getOutputStream(), true,
                 StandardCharsets.UTF_8);
@@ -25,27 +25,11 @@ public class NetworkClient {
         writer.println(message);
     }
 
-    public String readMessage() throws IOException {
-        return reader.readLine();
-    }
-
-    public void listenForMessages() {
-        Thread thread = new Thread(() -> {
-            try {
-                String message;
-
-                while ((message = readMessage()) != null) {
-                    System.out.println("Received: " + message);
-                }
-            } catch (IOException e) {
-                if (!socket.isClosed()) {
-                    System.out.println("Connection closed");
-                }
-            }
-        });
-
-        thread.setDaemon(true);
-        thread.start();
+    public void listenForMessages(Consumer<String> onMessage) throws IOException {
+        String line;
+        while ((line = reader.readLine()) != null) {
+            onMessage.accept(line);
+        }
     }
 
     public void close() throws IOException {
@@ -61,7 +45,17 @@ public class NetworkClient {
 
             System.out.println("Connected to server");
 
-            client.listenForMessages();
+            Thread readerThread = new Thread(() -> {
+                try {
+                    client.listenForMessages(line -> System.out.println("Received: " + line));
+                } catch (IOException e) {
+                    if (!socket.isClosed()) {
+                        System.out.println("Connection closed");
+                    }
+                }
+            });
+            readerThread.setDaemon(true);
+            readerThread.start();
 
             while (scanner.hasNextLine()) {
                 client.sendMessage(scanner.nextLine());
