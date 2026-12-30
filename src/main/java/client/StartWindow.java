@@ -1,7 +1,9 @@
 package client;
 
+import common.GameConfig;
 import common.Message;
 import common.MessageType;
+import common.Order;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -23,6 +25,9 @@ public class StartWindow extends Application {
     private TextField addressField;
     private Button connectButton;
     private Label status;
+    private VBox root;
+    private VBox form;
+    private String role;
 
     @Override
     public void start(Stage stage) {
@@ -55,7 +60,7 @@ public class StartWindow extends Application {
             rulesButton.setText(rules.isVisible() ? "Скрыть правила" : "Правила игры");
         });
 
-        VBox form = new VBox(10, title, nameLabel, nameField, addressLabel, addressField,
+        form = new VBox(10, title, nameLabel, nameField, addressLabel, addressField,
                 connectButton, status, rulesButton, rules);
         form.setMaxWidth(360);
         form.setAlignment(Pos.CENTER_LEFT);
@@ -63,7 +68,7 @@ public class StartWindow extends Application {
         connectButton.setMaxWidth(Double.MAX_VALUE);
         rulesButton.setMaxWidth(Double.MAX_VALUE);
 
-        VBox root = new VBox(form);
+        root = new VBox(form);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(24));
         root.setStyle("-fx-background-color: #211a33;");
@@ -139,16 +144,33 @@ public class StartWindow extends Application {
             }
         } else if (message.getType() == MessageType.GAME_OVER) {
             disconnect("Второй игрок отключился.");
+        } else if (message.getType() == MessageType.ROLE) {
+            if (data.length != 2 || (!data[1].equals("GENETIC") && !data[1].equals("ENGINEER"))) {
+                disconnect("Не удалось определить роль.");
+                return;
+            }
+            role = data[1];
+        } else if (message.getType() == MessageType.ORDER) {
+            if (role == null || data.length != 2) {
+                disconnect("Не хватает данных для начала заказа.");
+                return;
+            }
+            Order order = GameConfig.getOrderById(data[1]);
+            if (order == null) {
+                disconnect("Неизвестный заказ. Проверь версию игры.");
+                return;
+            }
+            root.getChildren().setAll(new OrderPanel(role, data[0], order));
         } else if (message.getType() == MessageType.STATE_UPDATE && data.length > 0) {
             if (data[0].equals("WAITING")) {
                 status.setText("Ждём второго игрока…");
-            } else if (data[0].equals("PREPARATION")) {
-                status.setText("Оба игрока подключились!");
             }
         }
     }
 
     private void disconnect(String reason) {
+        role = null;
+        root.getChildren().setAll(form);
         status.setText(reason);
         setBusy(false);
         try {
