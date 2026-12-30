@@ -4,12 +4,15 @@ import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 public class NetworkClient {
     private final Socket socket;
     private final BufferedReader reader;
     private final PrintWriter writer;
+    private final ExecutorService sender = Executors.newSingleThreadExecutor();
 
     public NetworkClient(Socket socket) throws IOException {
         this.socket = socket;
@@ -25,6 +28,20 @@ public class NetworkClient {
         writer.println(message);
     }
 
+    // Команды ползунков и запуска уходят в порядке нажатий.
+    public void sendLater(String message) {
+        sender.execute(() -> {
+            sendMessage(message);
+            if (writer.checkError()) {
+                try {
+                    close();
+                } catch (IOException e) {
+                    System.err.println(e.getMessage());
+                }
+            }
+        });
+    }
+
     public void listenForMessages(Consumer<String> onMessage) throws IOException {
         String line;
         while ((line = reader.readLine()) != null) {
@@ -33,6 +50,7 @@ public class NetworkClient {
     }
 
     public void close() throws IOException {
+        sender.shutdownNow();
         socket.close();
     }
 

@@ -32,6 +32,9 @@ public class StartWindow extends Application {
     private String role;
     private VBox actions;
     private GeneticWindow geneticWindow;
+    private NetworkClient activeClient;
+    private EngineerWindow engineerWindow;
+    private Label conditions;
 
     @Override
     public void start(Stage stage) {
@@ -150,6 +153,13 @@ public class StartWindow extends Application {
             } else {
                 disconnect("Сервер отклонил подключение. Проверь имя.");
             }
+        } else if (message.getType() == MessageType.RESULT && data.length >= 4) {
+            if (engineerWindow != null) {
+                engineerWindow.setDisable(true);
+            }
+            if (conditions != null) {
+                conditions.setText(data[1].equals("SUCCESS") ? "Заказ выполнен!" : "Заказ не выполнен.");
+            }
         } else if (message.getType() == MessageType.GAME_OVER) {
             disconnect("Второй игрок отключился.");
         } else if (message.getType() == MessageType.ROLE) {
@@ -172,13 +182,26 @@ public class StartWindow extends Application {
         } else if (message.getType() == MessageType.STATE_UPDATE && data.length > 0) {
             if (data[0].equals("WAITING")) {
                 status.setText("Ждём второго игрока…");
-            } else if (data[0].equals("PREPARATION") && data.length >= 18 && !data[7].equals("-")) {
-                showCreature(data);
+            } else if (data.length >= 18 && !data[7].equals("-")
+                    && (data[0].equals("PREPARATION") || data[0].equals("INCUBATION"))) {
+                if (conditions == null) {
+                    showCreature(data);
+                }
+                if (conditions == null) return;
+                boolean running = data[0].equals("INCUBATION");
+                String phase = running ? "Инкубация" : "Настройка инкубатора";
+                conditions.setText(phase + "   •   " + data[8] + " °C   •   " + data[9] + " %");
+                if (running && engineerWindow != null) {
+                    engineerWindow.showRunning();
+                }
             }
         }
     }
 
     private void showOrder(NetworkClient client, String round, Order order) {
+        activeClient = client;
+        engineerWindow = null;
+        conditions = null;
         OrderPanel panel = new OrderPanel(role, round, order);
         actions = new VBox(10);
         geneticWindow = null;
@@ -219,11 +242,24 @@ public class StartWindow extends Application {
         Label details = new Label(description);
         details.setWrapText(true);
         details.setStyle("-fx-text-fill: #eee7ff;");
-        actions.getChildren().setAll(result, details);
+        conditions = new Label();
+        conditions.setStyle("-fx-text-fill: #cfb3ff;");
+        actions.getChildren().setAll(result, details, conditions);
+        if (role.equals("ENGINEER")) {
+            try {
+                engineerWindow = new EngineerWindow(activeClient, data[1], creature,
+                        Integer.parseInt(data[8]), Integer.parseInt(data[9]));
+                actions.getChildren().add(engineerWindow);
+            } catch (NumberFormatException e) {
+                disconnect("Не удалось прочитать параметры инкубатора.");
+            }
+        }
         geneticWindow = null;
     }
 
     private void disconnect(String reason) {
+        engineerWindow = null;
+        conditions = null;
         actions = null;
         geneticWindow = null;
         role = null;
@@ -231,10 +267,11 @@ public class StartWindow extends Application {
         status.setText(reason);
         setBusy(false);
         try {
-            socket.close();
+            stop();
         } catch (IOException e) {
             System.err.println(e.getMessage());
         }
+        activeClient = null;
         socket = null;
     }
 
@@ -246,7 +283,9 @@ public class StartWindow extends Application {
 
     @Override
     public void stop() throws IOException {
-        if (socket != null) {
+        if (activeClient != null) {
+            activeClient.close();
+        } else if (socket != null) {
             socket.close();
         }
     }
