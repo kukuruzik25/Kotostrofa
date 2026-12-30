@@ -52,10 +52,8 @@ public class AnomalyPanel extends VBox {
         description.setWrapText(true);
         description.setStyle("-fx-text-fill: #ffffff;");
         getChildren().setAll(timer, description);
-        if (!myTurn) return;
-
         answers.getChildren().clear();
-        answers.setDisable(false);
+        answers.setDisable(!myTurn);
         for (int i = 0; i < anomaly.getActions().size(); i++) {
             String number = String.valueOf(i + 1);
             Button button = new Button(anomaly.getActions().get(i));

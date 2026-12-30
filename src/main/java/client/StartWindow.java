@@ -77,7 +77,8 @@ public class StartWindow extends Application {
         Button rulesButton = new Button("Правила игры");
         Label rules = new Label("Выполните 3 заказа из 5 и не допускайте 100% хаоса. "
                 + "Генетик выбирает два образца ДНК, инженер следит за условиями. "
-                + "На ответ при аномалии есть 6 секунд. После заказа вы меняетесь ролями.");
+                + "На ответ при аномалии даётся " + GameConfig.ANOMALY_TIME + " с. "
+                + "После заказа вы меняетесь ролями.");
         rules.setStyle("-fx-font-size: 14px; -fx-text-fill: #d7ccef;");
         rules.setWrapText(true);
         rules.setVisible(false);
